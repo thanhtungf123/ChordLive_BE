@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Visibility {
+  PRIVATE
+  GROUP
+  PUBLIC
+}
+
+enum SongStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  email     String     @unique
+  password  String
+  name      String?
+  bio       String?
+  avatarUrl String?
+  role      Role       @default(USER)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  songs     Song[]
+  groupIds  String[]   @db.ObjectId
+  groups    Group[]    @relation(fields: [groupIds], references: [id])
+  comments  Comment[]
+  favorites Favorite[]
+  setlists  Setlist[]
+  audioMemos AudioMemo[]
+}
+
+model Group {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  inviteCode String    @unique
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  ownerId    String?   @db.ObjectId
+  memberIds  String[]  @db.ObjectId
+  members    User[]    @relation(fields: [memberIds], references: [id])
+  songs      Song[]
+  setlists   Setlist[]
+}
+
+model Song {
+  id         String        @id @default(auto()) @map("_id") @db.ObjectId
+  title      String
+  artist     String?
+  chords     String?
+  tabs       String?
+  key        String?
+  tempo      Int?
+  capo       Int?
+  genre      String?
+  tags       String[]      @default([])
+  youtubeUrl String?
+  views      Int           @default(0)
+  visibility Visibility    @default(PRIVATE)
+  status     SongStatus    @default(APPROVED)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  ownerId    String        @db.ObjectId
+  owner      User          @relation(fields: [ownerId], references: [id])
+  groupId    String?       @db.ObjectId
+  group      Group?        @relation(fields: [groupId], references: [id])
+  comments   Comment[]
+  favorites  Favorite[]
+  setlists   SetlistSong[]
+  audioMemos AudioMemo[]
+}
+
+model Comment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  songId    String   @db.ObjectId
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  createdAt DateTime @default(now())
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  songId    String   @db.ObjectId
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, songId])
+}
+
+model Setlist {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  ownerId     String        @db.ObjectId
+  owner       User          @relation(fields: [ownerId], references: [id])
+  groupId     String?       @db.ObjectId
+  group       Group?        @relation(fields: [groupId], references: [id])
+  songs       SetlistSong[]
+}
+
+model SetlistSong {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  order     Int
+  setlistId String   @db.ObjectId
+  setlist   Setlist  @relation(fields: [setlistId], references: [id], onDelete: Cascade)
+  songId    String   @db.ObjectId
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+}
+
+model AudioMemo {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String?
+  audioUrl  String
+  duration  Int      @default(0) // Duration in seconds
+  createdAt DateTime @default(now())
+  
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  
+  songId    String   @db.ObjectId
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+}
