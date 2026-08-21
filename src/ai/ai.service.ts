@@ -27,7 +27,7 @@ export class AiService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          message: lastMessageText,
+          messages: messages,
           youtube_url: youtubeUrl
         })
       });
