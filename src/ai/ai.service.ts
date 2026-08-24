@@ -41,8 +41,9 @@ export class AiService {
       return data.response || "Lỗi: Không nhận được phản hồi từ AI Microservice.";
       
     } catch (error: any) {
-      this.logger.error('Error connecting to Python Microservice', error.stack);
-      return "Xin lỗi, đã xảy ra lỗi trong quá trình xử lý yêu cầu của bạn. Chi tiết: Không thể kết nối với Python Microservice tại cổng 8000. Bạn đã bật thư mục ai-service chưa?";
+      const aiUrl = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+      this.logger.error(`Error connecting to Python Microservice at ${aiUrl}`, error.stack);
+      return `Xin lỗi, đã xảy ra lỗi kết nối. Đang thử gọi tới: ${aiUrl}/api/analyze. Hãy chắc chắn bạn đã cấu hình đúng biến môi trường AI_SERVICE_URL trên Render.`;
     }
   }
 }
